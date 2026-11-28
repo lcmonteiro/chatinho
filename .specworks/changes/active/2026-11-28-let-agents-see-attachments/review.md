@@ -30,3 +30,5 @@ on the event loop, before the run and on every `read_attachment` call; the propo
 into `asyncio.to_thread`. R2 (design-gap): design.md has no `## Interfaces`, and the proposal records
 the API as built. R3 (spec-gap): McpFrontend now also reads a plain path, and the proposal accepts it
 under REQ-FRONT-025 as written. R3 was accepted; R1 went back to code and R2 back to design only, and both were carried out and confirmed in this cycle: the decoding runs in `asyncio.to_thread`, and `## Interfaces` in design.md matches the code. No spec change; the suite passes (1039 passed, 1 skipped).
+
+Second pass, after validation: V1 (task 1.4 left open) was carried out in design by removing the task, since validate and close are the done phase itself; checked and handed to validate. No source or test changed since the first pass; the suite passes (1039 passed, 1 skipped).

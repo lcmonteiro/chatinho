@@ -11,6 +11,7 @@ Write "None." when there are no findings. -->
   - **Check**: unmarked_tasks_done
   - **Proposal**: back to design: make the check pass
   - done in design: removed task 1.4 from tasks.md: validate and close are the done phase itself, not a task the change carries; every remaining task is done
+  - done in review: checked: tasks.md no longer has task 1.4 (validate and close are the done phase, not a task); task list --pending shows 0 open, and 1.1-1.3 stay done; the code is unchanged since the last review (git diff 0f6a01d..HEAD touches no src or tests), suite 1039 passed, 1 skipped
 
 ## Summary
 
