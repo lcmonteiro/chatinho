@@ -1,7 +1,5 @@
 name: 2026-11-28-let-agents-see-attachments
 created: '2026-11-28T13:59:27'
-phase: review
+phase: validate
 specified:
   REQ-AGENT-014: ce861eed6568
-dirty:
-  .specworks/changes/active/2026-11-28-let-agents-see-attachments/.change.yaml: 2466c7342b4b221541cb9d59a9a05077edfccb2602934e0aeb59b929ce45eb52
