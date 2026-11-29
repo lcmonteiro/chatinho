@@ -34,8 +34,8 @@ from ...parts.keys import KeyUnavailable
 from ....message import LOCAL, Attachment, ChatMessage, Reply, ReplyStatus, Secret
 from ....query import Query
 from ...parts.workspace import Workspace, WorkspaceView
-from ...parts.memory import MEMORY, earlier, speaker
-from .attachments import ANSWERS_KEY, CAN_READ_KEY, QUESTION_KEY, inlined, read_attached
+from ...parts.memory import MEMORY, speaker
+from .attachments import ANSWERS_KEY, CAN_READ_KEY, QUESTION_KEY, inlined, read_attached, remembered
 from .factory import AgentFactory
 from .graph import compile_graph
 from ..model import EndpointChatModel, EndpointModel, lent_key
@@ -370,16 +370,12 @@ class AgentPeer:
         """What ``memory`` selects, without the agent's own tool asks, then the question and its files."""
         history : List[BaseMessage] = []
         if self.memory is not None:
-            me     = getattr(self, "peer_id", None)
-            roster = self.peers()
-            remembered = earlier(self.context, self.memory, msg)
-            # What it asked through its tools, and the answers to that, are not
-            # the conversation: they were the work of answering it.
-            asked = {m.id for m in remembered if m.frm == me and m.to is not None and m.reply_to is None}
-            parents = self._parents(remembered, me)
-            for m in remembered:
-                if m.id in asked or m.reply_to in asked:
-                    continue
+            me      = getattr(self, "peer_id", None)
+            roster  = self.peers()
+            # Without its own tool asks and their answers: the work of answering, not the conversation.
+            kept    = remembered(self, msg)
+            parents = self._parents(kept, me)
+            for m in kept:
                 if m.id in parents:
                     history.append(_turn(parents[m.id], me, roster))
                 history.append(_turn(m, me, roster))

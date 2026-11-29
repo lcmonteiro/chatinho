@@ -161,6 +161,30 @@ async def answer_files(peer: Any, reply: Reply, at: int, config: RunnableConfig)
     return await asyncio.to_thread(inlined, files, can_read)
 
 
+# @req REQ-CONN-017
+# @req REQ-AGENT-015
+def remembered(peer: Any, question: ChatMessage) -> List[ChatMessage]:
+    """
+    What the agent's ``memory`` selects, without its own tool asks and the answers to them.
+
+    What it asked through its tools, and the answers to that, are not the
+    conversation: they were the work of answering it. ``_history`` leaves them
+    out of what the model is given, and ``read_attachment`` out of where it
+    looks, so an answer's files are read only by the run that asked.
+
+    Args:
+        peer: The agent remembering.
+        question: The message being answered.
+
+    Returns:
+        List[ChatMessage]: Oldest first.
+    """
+    found = earlier(peer.context, peer.memory, question)
+    me    = getattr(peer, "peer_id", None)
+    asked = {m.id for m in found if m.frm == me and m.to is not None and m.reply_to is None}
+    return [m for m in found if m.id not in asked and m.reply_to not in asked]
+
+
 # @req REQ-AGENT-014
 # @req REQ-AGENT-015
 def read_attachment_tool(peer: Any) -> StructuredTool:
@@ -172,11 +196,12 @@ def read_attachment_tool(peer: Any) -> StructuredTool:
         question     = configurable.get(QUESTION_KEY)
         if not isinstance(question, ChatMessage):
             return "no question is being answered"
-        # The question, then this run's own answers newest first, then memory: another
-        # run's answers are in its own configuration, never in this one.
+        # The question, then this run's own answers newest first, then memory without the
+        # agent's own tool asks and their answers: another run's answers are in its own
+        # configuration, never in this one.
         answers    = [m for m in configurable.get(ANSWERS_KEY) or () if isinstance(m, ChatMessage)]
         candidates = ([question] + list(reversed(answers))
-                      + list(reversed(earlier(peer.context, peer.memory, question))))
+                      + list(reversed(remembered(peer, question))))
         for m in candidates:
             if name not in linked_names(m.text):
                 continue
