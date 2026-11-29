@@ -525,6 +525,7 @@ class ChatSession:
         return at
 
     # @req REQ-CORE-007
+    # @req REQ-CORE-010
     def _ask_for(self, frm: int):
         async def ask(
             to          : int,
@@ -548,8 +549,9 @@ class ChatSession:
                 self._pending.pop(msg.id, None)
             logger.debug("answered %s with %s as %s", msg.id, answered.id, answered.status.value)
             # The status says whether it answered, asked back or failed; what
-            # the answer attached is with the backend, under its id.
-            return Reply(answered.text, status=answered.status)
+            # the answer attached is with the backend, under its id, which the
+            # Reply carries so the asker can locate it.
+            return Reply(answered.text, status=answered.status, id=answered.id)
         return ask
 
     # @req REQ-CORE-023

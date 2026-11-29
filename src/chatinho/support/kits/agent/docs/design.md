@@ -106,6 +106,24 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
   question in `configurable[QUESTION_KEY]` of the run's config, set on every
   run as the lent key is, and looks in it, then in what `memory` remembers,
   newest first. (let-agents-see-attachments)
+- **An agent sees the files a peer's answer links, in the `ask_` tool's
+  result** (REQ-AGENT-015, REQ-AGENT-014). After the ask, `answer_files` reads
+  what the answer's text links under `Reply.id` and, when the backend has any,
+  the tool returns `str(reply)` followed by the inlined files; with none it
+  returns the `Reply` as before. Reading an answer's files sets the shape's
+  file flag, so the next run has `read_attachment`. The cut note names
+  `read_attachment` only when the run has it (`inlined(can_read=...)`, the
+  run's `configurable[CAN_READ_KEY]`). (let-agents-see-files-peers-send-back)
+- **A run's answers travel in `configurable`, like the question**
+  (REQ-AGENT-015). `_run` puts a fresh list under `ANSWERS_KEY` on every run;
+  `answer_files` appends the answers with files to it, and `read_attachment`
+  looks in the question, then that list newest first, then memory. The list is
+  per run, so two runs at once never share one. Memory is searched through
+  `remembered()`, which leaves out the agent's own tool asks and their answers
+  (the rule `_history` uses too), so a run never reads a file another run's
+  answer linked (found in review). Alternative: a dict on the peer keyed by
+  question, state on a peer called concurrently that needs cleaning up.
+  (let-agents-see-files-peers-send-back)
 - **Reading a link back is a part** (REQ-AGENT-014). `linked_names` and
   `read_link` live in `support/parts/attachments.py`, stdlib only, shared with
   `McpFrontend`; `read_link` reads a `file://` link or a plain absolute path,
@@ -125,10 +143,14 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
 - `RunTracer(trace, msg_id)` (`tracing.py`): an `AsyncCallbackHandler`;
   `AgentPeer` declares `HookTrace` and passes one per run.
 - `attachments.py`: `ATTACHMENT_SHOWN = 20000`, `READ_LINES = 400`,
-  `QUESTION_KEY`; `Attached(name, media_type, data)` with `.text ->
-  Optional[str]`; `async read_attached(peer, msg, only=None) ->
-  List[Attached]`; `inlined(files) -> str`; `read_attachment_tool(peer)`, the
-  tool `read_attachment(name, start=1, count=READ_LINES) -> str`.
+  `QUESTION_KEY`, `ANSWERS_KEY`, `CAN_READ_KEY`; `Attached(name, media_type,
+  data)` with `.text -> Optional[str]`; `async read_attached(peer, msg,
+  only=None) -> List[Attached]`; `inlined(files, can_read=True) -> str`;
+  `async answer_files(peer, reply, at, config) -> str`; `remembered(peer,
+  question) -> List[ChatMessage]`; `read_attachment_tool(peer)`, the tool
+  `read_attachment(name, start=1, count=READ_LINES) -> str`.
+- The `ask_<peer>` tool: `ask(question) -> Union[Reply, str]`, the `Reply`
+  when the answer links no file, else its text and the files.
 - `support/parts/attachments.py` (used, not owned): `linked_names(text) ->
   List[str]`, `read_link(link) -> Optional[bytes]`.
 - `graph.py`: `AgentInput` (`question`, optional `attached`);
@@ -149,8 +171,9 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
 ## Constraints
 
 - A remembered file is located again on every `read_attachment` call, not
-  cached; a file a peer returns through `ask_<peer>` is not seen, since `ask`
-  returns a `Reply` with no message id to locate under.
+  cached. An answer's files are seen only by the run that asked: never across
+  runs, never for `run_<command>` answers, and never sent to the model as an
+  image.
 - A kit: it imports the framework and the parts, never a specialization;
   `tests/test_architecture.py` enforces it.
 - Behind `chatinho[langchain]`; `deep.py` and `workspace_backend.py` behind

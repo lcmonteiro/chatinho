@@ -194,8 +194,10 @@ and `RuntimeError` if the chat closes while it waits; a peer whose `answer` fail
 the asker, it gets the session's `error` reply, and that is what the ask returns. Only a reply from *to* resolves it: anyone
 else's reply to the question is heard, and the ask keeps waiting. What comes back is a `Reply`
 holding the answer's text and its status — `answered`, `asked` (a question back), or `error` when
-the peer could not answer, the session's own "too many nested asks" included. Anything the reply
-attached went to the backend, under the reply's id, where `locate` finds it. As text, a `Reply` reads as
+the peer could not answer, the session's own "too many nested asks" included — and, in `id`, the
+id of the message the answer was posted as. Anything the reply attached went to the backend under
+that id, so `locate(reply.id, name)` finds it. Only `ask` sets `id`: a `Reply` a peer returns has
+none, and one it sets anyway is ignored, the answer being posted under an id of its own. As text, a `Reply` reads as
 what it says: `str()` is the text alone when it answered, and `asked: …` or `error: …` otherwise,
 which is what an agent's `ask_<peer>` tool hands its model.
 
@@ -661,7 +663,10 @@ memory. `HookLocate` is how it sees the files its question came with: each one t
 read back before the run, a text file put in the question the model is sent (up to 20,000
 characters, then cut with a note) and any other named with its type and size; from the first
 question with a file on, it has a `read_attachment(name, start, count)` tool for any line window of
-a file the question or a message it remembers links. It answers each question with one run of a
+a file the question or a message it remembers links. The files a peer's answer links come back the
+same way, after the answer's text in the `ask_<peer>` tool's result, read under the `id` the `Reply`
+carries; `read_attachment` reads those too, for the run that got the answer and no other, and an
+answer with a file gives it the tool from its next question on. It answers each question with one run of a
 LangChain `create_agent` agent, built from the same parameters. A peer it asks through a tool may ask it back: the nested question is one level
 deeper, and `max_depth` stops a loop.
 

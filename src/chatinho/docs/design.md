@@ -43,6 +43,15 @@ assembly on top of it: the two builders and the public names.
   `answer` returning `None` answers later with a say whose `reply_to` is the
   question. Alternative: returning the text alone, which hid an error from the
   asker. (baseline-framework)
+- **The `Reply` an `ask` returns carries the answer's id** (REQ-CORE-007,
+  REQ-CORE-010). `Reply.id` is its last field, `None` by default and left out
+  of `==` (`compare=False`), so a reply compares as its text and status; `ask`
+  sets it to the id the answer was posted as, which is what an asker passes to
+  `locate` to read the files the answer linked. A peer that sets it on what it
+  returns is ignored: the session posts the answer under a fresh id.
+  Alternatives: a second return value, which breaks every caller, or an
+  `Answer(Reply)` subclass, a base class the library avoids.
+  (let-agents-see-files-peers-send-back)
 - **A failing `answer` is always answered with an `error` reply**
   (REQ-CORE-007, REQ-CORE-011). When `answer` raises, or returns anything but
   a `Reply` or `None`, the session posts `<peer> failed: <error type>` in that
@@ -151,7 +160,7 @@ assembly on top of it: the two builders and the public names.
   `Commands`, `Locate`, `WorkspaceGrant`, `Trace`. `docs/SPEC.md` is the reference.
 - Data (`message.py`, `query.py`): `ChatMessage` (`id`, `frm`, `to`,
   `reply_to`, `status`, `credentials`), `MessageID` (`parse`, `short`),
-  `MessageStore`, `Reply`, `ReplyStatus`, `Attachment`, `Secret`, `LOCAL`,
+  `MessageStore`, `Reply` (`text`, `attachments`, `status`, `id`), `ReplyStatus`, `Attachment`, `Secret`, `LOCAL`,
   `TOOL`, `Query` (`peer`, `thread`, `errors`, `since`, `limit`, `last`),
   `SELF`; `ChatTrace` (`id`, `msg_id`, `state`, `text`, `frm`, `prev`,
   `timestamp`), `TraceID` (`new`, `parse`; `trc-` and 16 hex), `TraceState`

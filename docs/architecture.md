@@ -30,7 +30,7 @@ behind each decision.
 3. The kits (`support/kits`, may need an extra)
    - **agents**: `AgentPeer`, the chat around an agent, with its factories,
      tools and `WorkspaceBackend`. Uses the framework, keys, workspace-model,
-     `memory.py` and `attachments.py` (reading back a question's files
+     `memory.py` and `attachments.py` (reading back the files a question or a peer's answer links
      through the backend's `locate`). Used by the agent connectors.
 4. The specializations (never import one another)
    - **connectors**: the peers that answer: `OpenAIConnector`, `McpConnector`,

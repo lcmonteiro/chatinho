@@ -139,7 +139,10 @@ back, or `error` — rather than the session turning one of them into an excepti
 `Reply` reads as what it says — the text alone when it answered, `error: quota exceeded` when it
 did not — because that is what an agent's `ask_<peer>` tool hands its model, which used to read
 the dataclass's repr. What the answer
-attached is with the backend, so the returned `Reply` carries none of it; `locate` finds it.
+attached is with the backend, so the returned `Reply` carries none of it — but it carries the
+answer's `id`, and `locate(reply.id, name)` finds it. Only `ask` sets that `id`: a `Reply` a peer
+returns has none, and one it sets is ignored, since the answer is posted under an id of its own.
+It is left out of `==`, so a test comparing a returned `Reply` with a fresh one still holds.
 
 **An ask of a peer that fails returns its `error` reply, and never raises the peer's error.** When
 the asked peer's `answer` raises — or returns anything but a `Reply` or `None` — the session posts
@@ -317,9 +320,14 @@ part of the shape**: an agent gets it from the first question that came with a f
 and the graph is rebuilt once for it, so an assistant that never sees a file gets no tool for files.
 It finds the question through the run's `configurable`, as the lent key travels, and looks in the
 question first and then in what `memory` remembers, newest first — a follow-up about "that file"
-names a file an earlier message linked. Two things it does not do, stated plainly: **a file a peer
-returns from `ask_<peer>` is still not seen** — `ask` returns a `Reply` with no message id to
-`locate` under — and an image is not shown to the model.
+names a file an earlier message linked. **A file a peer's answer links is seen too**: the
+`ask_<peer>` (and `ask_user`) tool reads it under the `id` the returned `Reply` carries and puts it
+after the answer's text, the same way; an answer that links nothing the backend has reads exactly as
+before. `read_attachment` reads those files as well — for the run that got the answer and no other,
+since the run's answers travel in its own `configurable`, as the question does — and an answer with
+a readable file gives the agent the tool from its *next* question on. In the run where it first
+arrives the tool does not exist yet, so a cut file's note says where it was cut and names no tool.
+One thing it does not do, stated plainly: an image is not shown to the model.
 
 ## Traces and the hive: how a message was processed, and every chat in one place
 
