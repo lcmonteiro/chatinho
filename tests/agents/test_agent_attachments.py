@@ -330,6 +330,20 @@ async def test_a_run_reads_only_its_own_answers_files():
     assert b.text == "no attached file is called 'a.txt' || [b.txt, lines 1-1 of 1]\nbeta\n"
 
 
+# @ac AC-AGENT-015.6
+async def test_a_later_run_cannot_read_an_earlier_runs_answer_file():
+    coder = Coder(Reply("here [b](b.txt)", (Attachment("b.txt", "text/plain", b"beta\n"),)))
+    model = fake(_asks("ask_coder", "B"))
+    agent = BasicAgentConnector("analyst", model)
+    session, view = await driven(connectors=[agent, coder], backend=DatabaseBackend("sqlite:///:memory:"))
+    await view.ask(agent.peer_id, "Get b from coder.")
+    model.script = _reads(name="b.txt")
+    later = await view.ask(agent.peer_id, "Read b.txt again.")
+    await session.close()
+    assert "read_attachment" in model.tools[-1]
+    assert later.text == "no attached file is called 'b.txt'"
+
+
 class AnsweringDriver(Driver):
     """The driver, answering every question put to the user with *reply*."""
 
