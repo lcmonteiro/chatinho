@@ -1,12 +1,14 @@
 """
-The files a question came with, as the agent reads them: inlined in the question, and ``read_attachment``.
+The files a question came with, or a peer's answer, as the agent reads them: inlined, and ``read_attachment``.
 
 A message never carries its files: its text links each by name and ``locate``
 says where the backend keeps it. Before a run, the peer reads back every file
 the question links; one that is text is put in the question the model is sent,
 whole or up to :data:`ATTACHMENT_SHOWN` characters, and one that is not is
-named with its type and size. ``read_attachment`` reads any line window of a
-file the question, or a message the agent remembers, links.
+named with its type and size. The files a peer's answer links are read the
+same way, under the id ``ask`` returned, and shown after the answer's text.
+``read_attachment`` reads any line window of a file the question, an answer the
+run got, or a message the agent remembers, links.
 """
 
 import asyncio
@@ -84,6 +86,7 @@ async def read_attached(peer: Any, msg: ChatMessage, only: Optional[str] = None)
 
 
 # @req REQ-AGENT-014
+# @req REQ-AGENT-015
 def inlined(files: List[Attached], can_read: bool = True) -> str:
     """
     What the question adds for *files*: each text file's content, and what any other one is.
@@ -97,8 +100,6 @@ def inlined(files: List[Attached], can_read: bool = True) -> str:
     Returns:
         str: The ``<attachment>`` elements, joined by a blank line.
     """
-    if not can_read:
-        raise NotImplementedError("inlined(can_read=False)")
     parts : List[str] = []
     for f in files:
         text = f.text
@@ -112,14 +113,19 @@ def inlined(files: List[Attached], can_read: bool = True) -> str:
             size += len(lines[kept])
             kept += 1
         body = "".join(lines[:kept])
-        if kept < len(lines):
+        if kept < len(lines) and can_read:
             body += ("[cut after line %d of %d; read on with read_attachment(name=%r, start=%d)]\n"
                      % (kept, len(lines), f.name, kept + 1))
+        elif kept < len(lines):
+            # REQ-AGENT-015: the run has no read_attachment yet, so the note names no tool.
+            body += "[cut after line %d of %d]\n" % (kept, len(lines))
         parts.append('<attachment name="%s" type="%s">\n%s</attachment>'
                      % (f.name, f.media_type, body if body.endswith("\n") else body + "\n"))
     return "\n\n".join(parts)
 
 
+# @req REQ-AGENT-015
+# @req REQ-AGENT-014
 async def answer_files(peer: Any, reply: Reply, at: int, config: RunnableConfig) -> str:
     """
     What an ``ask_`` tool adds after the answer: the files the answer's text links.
@@ -138,19 +144,39 @@ async def answer_files(peer: Any, reply: Reply, at: int, config: RunnableConfig)
         str: The files as :func:`inlined` shows them; ``""`` when the answer
         links nothing the backend has.
     """
-    raise NotImplementedError("answer_files")
+    if reply.id is None:
+        return ""
+    answer = ChatMessage(id=reply.id, text=reply.text, frm=at)
+    files  = await read_attached(peer, answer)
+    if not files:
+        return ""
+    # From the next run on, the agent has read_attachment, as after a question with a file.
+    peer._has_files = True
+    configurable = config.get("configurable") or {}
+    answers      = configurable.get(ANSWERS_KEY)
+    if isinstance(answers, list):
+        answers.append(answer)
+    can_read = bool(configurable.get(CAN_READ_KEY, False))
+    # Decoding and splitting a large file is not for the loop: it goes to a thread.
+    return await asyncio.to_thread(inlined, files, can_read)
 
 
 # @req REQ-AGENT-014
+# @req REQ-AGENT-015
 def read_attachment_tool(peer: Any) -> StructuredTool:
-    """``read_attachment``: a line window of a file the question, or a message remembered, links."""
+    """``read_attachment``: a line window of a file the question, an answer, or a memory links."""
 
     async def read_attachment(name: str, start: int = 1, count: int = READ_LINES,
                               *, config: RunnableConfig) -> str:
-        question = (config.get("configurable") or {}).get(QUESTION_KEY)
+        configurable = config.get("configurable") or {}
+        question     = configurable.get(QUESTION_KEY)
         if not isinstance(question, ChatMessage):
             return "no question is being answered"
-        candidates = [question] + list(reversed(earlier(peer.context, peer.memory, question)))
+        # The question, then this run's own answers newest first, then memory: another
+        # run's answers are in its own configuration, never in this one.
+        answers    = [m for m in configurable.get(ANSWERS_KEY) or () if isinstance(m, ChatMessage)]
+        candidates = ([question] + list(reversed(answers))
+                      + list(reversed(earlier(peer.context, peer.memory, question))))
         for m in candidates:
             if name not in linked_names(m.text):
                 continue
@@ -163,8 +189,9 @@ def read_attachment_tool(peer: Any) -> StructuredTool:
     return StructuredTool.from_function(
         coroutine   = read_attachment,
         name        = "read_attachment",
-        description = ("Read lines of a file attached to the question, or to an earlier message, by "
-                       "the name it is linked by; start is the first line, from 1."))
+        description = ("Read lines of a file attached to the question, to an answer you were given, or "
+                       "to an earlier message, by the name it is linked by; start is the first line, "
+                       "from 1."))
 
 
 def _window(f: Attached, start: int, count: int) -> str:

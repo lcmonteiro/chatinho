@@ -15,7 +15,7 @@ from pydantic import create_model
 
 from ....message import LOCAL, Attachment, Reply, ReplyStatus
 from ...parts.workspace import Operation, Workspace, operations_of
-from .attachments import read_attachment_tool
+from .attachments import answer_files, read_attachment_tool
 from .results import UNSAFE, diffed, shown
 
 logger = logging.getLogger(__name__)
@@ -81,14 +81,19 @@ def attachment_tools(peer: Any) -> List[StructuredTool]:
 
 
 # @req REQ-CONN-016
+# @req REQ-AGENT-015
 def _asking(peer: Any, at: int, name: str) -> Callable[..., Any]:
     async def ask(question: str, *, config: RunnableConfig) -> Union[Reply, str]:
-        # REQ-AGENT-015: the answer's files are added after its text (code half).
         try:
-            return await peer.ask(at, question)
+            reply = await peer.ask(at, question)
         except Exception as exc:
             # Only the type: an exception may echo a prompt.
             return Reply("%s failed: %s" % (name, type(exc).__name__), status=ReplyStatus.ERROR)
+        # The files the answer links follow its text; with none, it reads exactly as before.
+        files = await answer_files(peer, reply, at, config)
+        if not files:
+            return reply
+        return "%s\n\n%s" % (reply, files)
     return ask
 
 

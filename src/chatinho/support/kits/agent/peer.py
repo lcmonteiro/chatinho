@@ -35,7 +35,7 @@ from ....message import LOCAL, Attachment, ChatMessage, Reply, ReplyStatus, Secr
 from ....query import Query
 from ...parts.workspace import Workspace, WorkspaceView
 from ...parts.memory import MEMORY, earlier, speaker
-from .attachments import QUESTION_KEY, inlined, read_attached
+from .attachments import ANSWERS_KEY, CAN_READ_KEY, QUESTION_KEY, inlined, read_attached
 from .factory import AgentFactory
 from .graph import compile_graph
 from ..model import EndpointChatModel, EndpointModel, lent_key
@@ -213,12 +213,19 @@ class AgentPeer:
             self._has_files = True
         # Decoding and splitting a large file is not for the loop: it goes to a thread.
         shown  = await asyncio.to_thread(inlined, attached)
-        graph  = await self.graph()
+        # @req REQ-AGENT-015: whether the graph about to be fetched has read_attachment,
+        # which is the shape it is built on; a cut answer's note names the tool only then.
+        can_read = self._has_files
+        graph    = await self.graph()
         # The key lent on the question goes to the model in the run's configuration,
         # where an Endpoint's model takes it; set on every run, to none as well, so a
         # peer asked from inside the run, which starts from this configuration, does
         # not answer with the asker's key.
-        configurable : Dict[str, Any] = {"api_key": self._lent(msg), QUESTION_KEY: msg}
+        # The run's answers with files are its own list, so two runs at once never share one.
+        configurable : Dict[str, Any] = {"api_key"    : self._lent(msg),
+                                         QUESTION_KEY : msg,
+                                         ANSWERS_KEY  : [],
+                                         CAN_READ_KEY : can_read}
         if self.options.get("checkpointer") is not None:
             configurable["thread_id"] = str(msg.id)
         config : Dict[str, Any] = {"configurable": configurable}
