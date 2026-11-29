@@ -9,6 +9,7 @@ Base: `origin/main` (the change's own commits: `a019563..HEAD`)
   - **Decision**: back to implement: code half gives read_attachment the filter _history uses, so it never searches the agent's own tool asks or their answers (a run reads an answer's files only from its own ANSWERS_KEY list); test half adds an AC-AGENT-015.6 test that a later run cannot read a file an earlier run's answer linked
   - done in code: read_attachment searches memory through remembered() in attachments.py, which leaves out the agent's own tool asks and their answers; _history now uses the same helper
   - done in test: added test_a_later_run_cannot_read_an_earlier_runs_answer_file (@ac AC-AGENT-015.6): a later run's read_attachment of a file an earlier run's answer linked is told there is no such file; fails until the code half filters memory
+
 ## Changed files without tags
 
 None: `specworks review` lists no untraced source or test file. The other changed files
