@@ -17,7 +17,7 @@ from typing import Any, List, Optional
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import StructuredTool
 
-from ....message import ChatMessage
+from ....message import ChatMessage, Reply
 from ...parts.attachments import linked_names, read_link
 from ...parts.memory import earlier
 
@@ -29,6 +29,12 @@ READ_LINES : int = 400
 
 #: Where a run's configuration carries the question, for ``read_attachment``.
 QUESTION_KEY = "chatinho_question"
+
+#: Where a run's configuration carries the answers with files the run got, a ``List[ChatMessage]``.
+ANSWERS_KEY : str = "chatinho_answers"
+
+#: Where a run's configuration carries whether the run has ``read_attachment``, a ``bool``.
+CAN_READ_KEY : str = "chatinho_can_read"
 
 
 @dataclass(frozen=True)
@@ -78,8 +84,21 @@ async def read_attached(peer: Any, msg: ChatMessage, only: Optional[str] = None)
 
 
 # @req REQ-AGENT-014
-def inlined(files: List[Attached]) -> str:
-    """What the question adds for *files*: each text file's content, and what any other one is."""
+def inlined(files: List[Attached], can_read: bool = True) -> str:
+    """
+    What the question adds for *files*: each text file's content, and what any other one is.
+
+    Args:
+        files: The files read back.
+        can_read: Whether the run has ``read_attachment``; when it has not, a
+            cut file's note says where it was cut without naming the tool
+            (REQ-AGENT-015).
+
+    Returns:
+        str: The ``<attachment>`` elements, joined by a blank line.
+    """
+    if not can_read:
+        raise NotImplementedError("inlined(can_read=False)")
     parts : List[str] = []
     for f in files:
         text = f.text
@@ -99,6 +118,27 @@ def inlined(files: List[Attached]) -> str:
         parts.append('<attachment name="%s" type="%s">\n%s</attachment>'
                      % (f.name, f.media_type, body if body.endswith("\n") else body + "\n"))
     return "\n\n".join(parts)
+
+
+async def answer_files(peer: Any, reply: Reply, at: int, config: RunnableConfig) -> str:
+    """
+    What an ``ask_`` tool adds after the answer: the files the answer's text links.
+
+    Reads them under ``reply.id`` (nothing when it is None), records the answer
+    in the run's :data:`ANSWERS_KEY` list and gives the peer ``read_attachment``
+    from its next run. Implements REQ-AGENT-015 and REQ-AGENT-014.
+
+    Args:
+        peer: The agent that asked.
+        reply: What ``ask`` returned.
+        at: The id of the peer that answered.
+        config: The run's configuration.
+
+    Returns:
+        str: The files as :func:`inlined` shows them; ``""`` when the answer
+        links nothing the backend has.
+    """
+    raise NotImplementedError("answer_files")
 
 
 # @req REQ-AGENT-014

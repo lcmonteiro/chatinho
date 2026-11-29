@@ -1,3 +1,8 @@
 name: let-agents-see-files-peers-send-back
 created: '2026-11-29T09:26:42'
-phase: specify
+phase: design
+specified:
+  REQ-AGENT-015: e23961b199b5
+  REQ-AGENT-014: 1671f1e66a9d
+  REQ-CORE-007: 9dd1d9a57b2e
+  REQ-CORE-010: a56b86da219d

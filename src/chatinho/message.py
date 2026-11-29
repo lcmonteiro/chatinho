@@ -92,11 +92,16 @@ class Reply:
         attachments: What the reply attaches; they go to the backend.
         status: What the answer says about itself; ``ANSWERED`` when left out.
             Its value as a string is accepted too.
+        id: The message the answer was posted as, under which ``locate`` finds
+            what it attached. Set by ``ask`` alone; None on any other Reply, and
+            ignored when a peer returns one, the answer being posted under an id
+            of its own. Left out of ``==``. Implements REQ-CORE-010.
     """
 
     text        : str
     attachments : Tuple[Attachment, ...] = ()
     status      : ReplyStatus = ReplyStatus.ANSWERED
+    id          : Optional["MessageID"] = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         # ReplyStatus("maybe") raises ValueError, which is the refusal we want.

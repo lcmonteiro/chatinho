@@ -7,8 +7,9 @@ Each builder takes the peer the tools work for, an
 
 import inspect
 import logging
-from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple, Union
 
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import StructuredTool
 from pydantic import create_model
 
@@ -81,7 +82,8 @@ def attachment_tools(peer: Any) -> List[StructuredTool]:
 
 # @req REQ-CONN-016
 def _asking(peer: Any, at: int, name: str) -> Callable[..., Any]:
-    async def ask(question: str) -> Reply:
+    async def ask(question: str, *, config: RunnableConfig) -> Union[Reply, str]:
+        # REQ-AGENT-015: the answer's files are added after its text (code half).
         try:
             return await peer.ask(at, question)
         except Exception as exc:

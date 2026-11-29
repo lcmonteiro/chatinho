@@ -57,14 +57,34 @@ AC-AGENT-015.4, AC-AGENT-015.5.
 
 ## Interfaces
 
-- `src/chatinho/message.py`: `Reply.id : Optional[MessageID] = None` (REQ-CORE-010)
-- `src/chatinho/session.py`: the `ask` grant returns `Reply(..., id=<answer id>)` (REQ-CORE-007)
-- `src/chatinho/support/kits/agent/attachments.py`: `ANSWERS_KEY = "chatinho_answers"`,
-  `CAN_READ_KEY = "chatinho_can_read"`, `inlined(files, can_read: bool = True) -> str`,
-  `answer_files(peer, reply: Reply, at: int, config) -> str` (the text the `ask_` tool
-  adds, `""` for none) (REQ-AGENT-015)
-- `src/chatinho/support/kits/agent/tools.py`: `_asking`'s tool coroutine takes
-  `config: RunnableConfig` and returns `Reply` or `str` (REQ-AGENT-015)
+Chosen in the build on the recommended option (`id` left out of `==` with `compare=False`), while the user was away; the user reviews it on the pull request.
+
+- `src/chatinho/message.py`: `Reply.id : Optional[MessageID] = field(default=None, compare=False)`, the
+  last field, in the `repr`; documented as set by `ask` alone and ignored when a peer returns it
+  (REQ-CORE-010). Extended, not breaking: positional `Reply(text, attachments, status)` still works.
+  Left out of `==` so `await ask(...) == Reply("which city?", status=ASKED)` (AC-CORE-007.6,
+  `tests/test_mcp_results.py`) keeps holding; a test of the id reads `reply.id`.
+- `src/chatinho/session.py`: the `ask` grant (`_ask_for`) returns
+  `Reply(answered.text, status=answered.status, id=answered.id)`; signature unchanged (REQ-CORE-007)
+- `src/chatinho/support/kits/agent/attachments.py` (REQ-AGENT-015, REQ-AGENT-014):
+  - `ANSWERS_KEY : str = "chatinho_answers"`: where a run's `configurable` carries a
+    `List[ChatMessage]`, the answers with files the run got (new)
+  - `CAN_READ_KEY : str = "chatinho_can_read"`: where it carries whether the run has
+    `read_attachment`, a `bool` (new)
+  - `inlined(files: List[Attached], can_read: bool = True) -> str`: extended; `can_read=False`
+    leaves `read_attachment` out of the cut note; existing callers unchanged
+  - `async answer_files(peer: Any, reply: Reply, at: int, config: RunnableConfig) -> str`: the text
+    the `ask_` tool adds after the answer, `""` when the answer links nothing the backend has; reads
+    under `reply.id` (nothing when it is None), records the answer in the run's `ANSWERS_KEY` list
+    and sets the peer's `_has_files` (new)
+  - `read_attachment_tool(peer)`: signature unchanged; its tool also reads the run's answers
+- `src/chatinho/support/kits/agent/tools.py`: `_asking(peer, at, name)` unchanged, its tool
+  coroutine becomes `async ask(question: str, *, config: RunnableConfig) -> Union[Reply, str]`:
+  the `Reply` when there is no file, else `str(reply)` and the files (REQ-AGENT-015)
+- `src/chatinho/support/kits/agent/peer.py`: no public change; `_run` puts `ANSWERS_KEY` (a fresh
+  list) and `CAN_READ_KEY` in `configurable` (code half)
+
+No error types are added; a failing `ask` inside the tool still reads `<name> failed: <type>`.
 
 ## Diagrams
 
