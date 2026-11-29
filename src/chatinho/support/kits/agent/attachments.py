@@ -116,7 +116,8 @@ def read_attachment_tool(peer: Any) -> StructuredTool:
                 continue
             found = await read_attached(peer, m, only=name)
             if found:
-                return _window(found[0], start, count)
+                # Decoding and splitting the file is not for the loop: it goes to a thread.
+                return await asyncio.to_thread(_window, found[0], start, count)
         return "no attached file is called %r" % name
 
     return StructuredTool.from_function(

@@ -211,6 +211,8 @@ class AgentPeer:
         attached = await read_attached(self, msg)
         if attached:
             self._has_files = True
+        # Decoding and splitting a large file is not for the loop: it goes to a thread.
+        shown  = await asyncio.to_thread(inlined, attached)
         graph  = await self.graph()
         # The key lent on the question goes to the model in the run's configuration,
         # where an Endpoint's model takes it; set on every run, to none as well, so a
@@ -226,7 +228,7 @@ class AgentPeer:
             config["callbacks"] = [RunTracer(trace, msg.id)]
         began = time.monotonic()
         try:
-            output = await graph.ainvoke({"question": msg, "attached": inlined(attached)}, config=config)
+            output = await graph.ainvoke({"question": msg, "attached": shown}, config=config)
             if output.get("__interrupt__"):
                 # The agent inside stopped for a decision; nothing in the chat resumes it.
                 raise Interrupted("the run stopped for a decision")

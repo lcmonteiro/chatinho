@@ -25,18 +25,20 @@ behind each decision.
    - **workspace-model**: what a workspace is: `Tree`, `@operation`,
      `WorkspaceView` and `Workspace`. Used by workspaces (which makes them) and
      agents (which turns the operations into tools).
-   - `memory.py`, `mcp.py` and `hive.py` have no capability: they are what two
+   - `memory.py`, `mcp.py`, `hive.py` and `attachments.py` have no capability: they are what two
      specializations share, and carry the tags of whoever they serve.
 3. The kits (`support/kits`, may need an extra)
    - **agents**: `AgentPeer`, the chat around an agent, with its factories,
-     tools and `WorkspaceBackend`. Uses the framework, keys, workspace-model
-     and `memory.py`. Used by the agent connectors.
+     tools and `WorkspaceBackend`. Uses the framework, keys, workspace-model,
+     `memory.py` and `attachments.py` (reading back a question's files
+     through the backend's `locate`). Used by the agent connectors.
 4. The specializations (never import one another)
    - **connectors**: the peers that answer: `OpenAIConnector`, `McpConnector`,
      and the agent connectors, each `AgentPeer` with a factory. Uses agents,
      keys, `memory.py` and `mcp.py`.
    - **frontends**: who speaks for the person: `ChatFrontend` (the only
-     package that imports Textual) and `McpFrontend`. Uses keys and `mcp.py`.
+     package that imports Textual) and `McpFrontend`. Uses keys, `mcp.py` and
+     `attachments.py`.
    - **backends**: `DatabaseBackend`, a peer that listens, loads, forgets, and
      keeps and links attachments; `HiveBackend`, the same kept in a hive over
      HTTP, with traces and an optional local cache. Uses the framework, keys
