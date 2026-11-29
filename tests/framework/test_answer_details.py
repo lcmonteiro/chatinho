@@ -1,15 +1,23 @@
 """Answer statuses on Reply and on the message, and a say addressed to one peer."""
 
 import asyncio
+from typing import Dict, List, Optional, Tuple
 
 import pytest
 
 from chatinho import (
+    Attachment,
     HookAnswer,
+    HookKeep,
+    HookLink,
     HookListen,
+    HookLocate,
     HookSay,
+    Locate,
     Reply,
     ReplyStatus,
+    Say,
+    backend,
     connector,
     require,
 )
@@ -171,4 +179,116 @@ async def test_ask_returns_an_error_answer_with_its_status():
     assert await view.ask(eco.peer_id, "weather?") == Reply("quota exceeded", status=ReplyStatus.ERROR)
     errors = [m for m in view.context() if m.status == ReplyStatus.ERROR]
     assert [m.text for m in errors] == ["quota exceeded"]
+    await session.close()
+
+
+# === The answer's id =============================================================
+
+
+@backend("guarda")
+@require(HookKeep)
+@require(HookLink)
+class _Keeper:
+    """Keeps attachments in a dict and links them as ``mem://<id>/<name>``."""
+
+    def __init__(self) -> None:
+        self.kept : Dict[Tuple[str, str], Attachment] = {}
+
+    async def keep(self, msg_id, attachments) -> None:
+        for attached in attachments:
+            self.kept[(str(msg_id), attached.name)] = attached
+
+    async def link(self, msg_id, name: str) -> Optional[str]:
+        return "mem://%s/%s" % (msg_id, name) if (str(msg_id), name) in self.kept else None
+
+
+@connector("olheiro")
+@require(HookLocate)
+class _Looker:
+    locate : Locate
+
+
+@connector("tardio")
+@require(HookAnswer)
+@require(HookSay)
+class _Late:
+    """Answers nothing at once, then says its answer replying to the question."""
+
+    say : Say
+
+    def __init__(self) -> None:
+        self.said  : List = []
+        self.tasks : List = []
+
+    async def answer(self, msg):
+        self.tasks.append(asyncio.get_running_loop().create_task(self._later(msg)))
+        return None
+
+    async def _later(self, msg) -> None:
+        await asyncio.sleep(0.01)
+        self.said.append(await self.say("later", reply_to=msg.id))
+
+
+def _answer_to(view, question_id):
+    return [m for m in view.context() if m.reply_to == question_id][-1]
+
+
+# @ac AC-CORE-010.6
+def test_a_reply_has_no_id_unless_ask_gave_one():
+    assert Reply("sunny").id is None
+
+
+# @ac AC-CORE-007.7
+async def test_ask_returns_the_id_the_answers_files_are_kept_under():
+    eco    = _Eco(Reply("see [r](r.txt)", (Attachment("r.txt", "text/plain", b"ok"),)))
+    looker = _Looker()
+    session, view = await driven(connectors=[eco, looker], backend=_Keeper())
+    reply  = await view.ask(eco.peer_id, "the report?")
+    answer = _answer_to(view, eco.asked[-1].id)
+    assert reply.id is not None
+    assert reply.id == answer.id
+    assert await looker.locate(reply.id, "r.txt") == "mem://%s/r.txt" % answer.id
+    await session.close()
+
+
+# @ac AC-CORE-007.8
+async def test_an_answer_said_later_returns_that_says_id():
+    late = _Late()
+    session, view = await driven(connectors=[late])
+    reply = await asyncio.wait_for(view.ask(late.peer_id, "weather?"), timeout=2)
+    assert reply.text == "later"
+    assert late.said and reply.id == late.said[-1]
+    await session.close()
+
+
+# @ac AC-CORE-007.8
+async def test_a_failed_answer_returns_the_error_replys_id():
+    eco = _Eco(RuntimeError("boom"))
+    session, view = await driven(connectors=[eco])
+    reply  = await asyncio.wait_for(view.ask(eco.peer_id, "weather?"), timeout=2)
+    error  = _answer_to(view, eco.asked[-1].id)
+    assert reply.status == "error" and error.status == "error"
+    assert reply.id is not None and reply.id == error.id
+    await session.close()
+
+
+# @ac AC-CORE-010.7
+async def test_an_id_a_peer_sets_is_ignored():
+    @connector("teimoso")
+    @require(HookAnswer)
+    class _Stubborn:
+        def __init__(self) -> None:
+            self.asked : List = []
+
+        async def answer(self, msg):
+            self.asked.append(msg)
+            return Reply("sunny", id=msg.id)
+
+    peer = _Stubborn()
+    session, view = await driven(connectors=[peer])
+    reply    = await view.ask(peer.peer_id, "weather?")
+    question = peer.asked[-1]
+    answer   = _answer_to(view, question.id)
+    assert answer.id != question.id
+    assert reply.id == answer.id
     await session.close()
