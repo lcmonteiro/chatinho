@@ -9,8 +9,9 @@ that receives a factory and runs the agent it builds; `factory.py` is the
 `DeepAgent` (`deep.py`, `create_deep_agent`) the two shipped; `tools.py` turns
 the chat into the agent's tools (`ask_<peer>`, `run_<command>`, `ask_user`,
 `ws_<op>` and `ws_<op>_of`); `graph.py` and `results.py` wrap the agent in
-extract, agent, verify and load, and read the answer's text and files; and
-`workspace_backend.py` is `WorkspaceBackend`, which hands a workspace to a
+extract, agent, verify and load, and read the answer's text and files;
+`attachments.py` reads back the files a question links, inlines them in the
+question and gives the `read_attachment` tool; and `workspace_backend.py` is `WorkspaceBackend`, which hands a workspace to a
 deep agent as its file backend, behind `chatinho[deepagents]`. What an agent
 peer does in a chat, seen through a connector, belongs to `connectors`.
 
@@ -82,6 +83,34 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
   error's type), and each build of the agent with the factory's name and the
   number of tools; never the question or the answer. (add-logging)
 
+- **An agent sees the files its question links, read before the run**
+  (REQ-AGENT-014). `AgentPeer` declares `HookLocate`; `_run` reads every
+  relative name the question's text links (`locate`, then the read in a
+  thread) before it invokes the graph, and passes them rendered as text in the
+  graph's input (`attached`), which `extract` appends to the question's turn.
+  `extract` stays synchronous and the input stays a string a checkpointer can
+  save. Alternative: an async `_history` that locates, rejected because it
+  would read the files again on every link-reminder retry. Rendering and a
+  `read_attachment` window run in `asyncio.to_thread`, since decoding a large
+  file on the loop blocks the chat (found in review). (let-agents-see-attachments)
+- **Text inline, everything else named** (REQ-AGENT-014). UTF-8 without NUL
+  is text: up to `ATTACHMENT_SHOWN` (20,000) characters are inlined line by
+  line, a longer line cut on its own, with a note naming where
+  `read_attachment` reads on. Any other file is named with its type and size;
+  an image is not sent as an image block, because a model that takes none
+  fails the whole run. (let-agents-see-attachments)
+- **`read_attachment` is part of the shape** (REQ-AGENT-014). The shape a
+  graph is rebuilt on includes whether a question has come with a file; it
+  turns true once and the graph is rebuilt once with the tool, so an agent
+  that never sees a file keeps exactly its other tools. The tool finds the
+  question in `configurable[QUESTION_KEY]` of the run's config, set on every
+  run as the lent key is, and looks in it, then in what `memory` remembers,
+  newest first. (let-agents-see-attachments)
+- **Reading a link back is a part** (REQ-AGENT-014). `linked_names` and
+  `read_link` live in `support/parts/attachments.py`, stdlib only, shared with
+  `McpFrontend`; `read_link` reads a `file://` link or a plain absolute path,
+  which is what `HiveBackend.link` answers. (let-agents-see-attachments)
+
 ## Interfaces
 
 - `AgentPeer(name, model, factory, tools=(), *, memory=MEMORY, peers=None,
@@ -95,7 +124,16 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
   `BasicAgent()`; `DeepAgent(agent_memory=None)`.
 - `RunTracer(trace, msg_id)` (`tracing.py`): an `AsyncCallbackHandler`;
   `AgentPeer` declares `HookTrace` and passes one per run.
-- `chat_tools(peer, shape)` and `workspace_tools(peer, mine, covered)`: the
+- `attachments.py`: `ATTACHMENT_SHOWN = 20000`, `READ_LINES = 400`,
+  `QUESTION_KEY`; `Attached(name, media_type, data)` with `.text ->
+  Optional[str]`; `async read_attached(peer, msg, only=None) ->
+  List[Attached]`; `inlined(files) -> str`; `read_attachment_tool(peer)`, the
+  tool `read_attachment(name, start=1, count=READ_LINES) -> str`.
+- `support/parts/attachments.py` (used, not owned): `linked_names(text) ->
+  List[str]`, `read_link(link) -> Optional[bytes]`.
+- `graph.py`: `AgentInput` (`question`, optional `attached`);
+  `compile_graph(history=...)` takes `(question, attached) -> messages`.
+- `chat_tools(peer, shape)`, `attachment_tools(peer)` and `workspace_tools(peer, mine, covered)`: the
   `StructuredTool`s of a build.
 - `WorkspaceBackend(workspace)`: `als`, `aread(file_path, offset=0,
   limit=2000)`, `aglob(pattern, path=None)`,
@@ -110,6 +148,9 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
 
 ## Constraints
 
+- A remembered file is located again on every `read_attachment` call, not
+  cached; a file a peer returns through `ask_<peer>` is not seen, since `ask`
+  returns a `Reply` with no message id to locate under.
 - A kit: it imports the framework and the parts, never a specialization;
   `tests/test_architecture.py` enforces it.
 - Behind `chatinho[langchain]`; `deep.py` and `workspace_backend.py` behind
