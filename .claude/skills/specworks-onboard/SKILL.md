@@ -66,8 +66,15 @@ next step the same way: the next skill (recommended), any alternative, and
    | `capabilities` and `changes` are empty, and so are `context` and `commands` | set up, nothing mapped | `/specworks-start` when the repository has no code, `/specworks-adopt` when it has |
    | `capabilities` and `changes` are empty, and `context` or `commands` is set | started, no capability yet | `/specworks-refine <first change>` when the repository has no code, `/specworks-adopt` when it has |
    | a capability with `"hasSpec": false` | not baselined | `/specworks-baseline <capability>` |
+   | `inspected` is not empty | inspection notes waiting | per change: `/specworks-reopen <ref>` when its `inspection` has `author` notes, else `/specworks-inspect <ref>` |
    | `changes` is not empty | work in flight | per change, from its phase (below) |
    | otherwise | ready | `/specworks-refine <what you want>` |
+
+   A change in inspected waits for its notes before any new work. It is a
+   closed change whose inspection.md has open notes: `inspection.author`
+   are the reviewer's notes waiting for the author (`/specworks-reopen <ref>`),
+   `inspection.reviewer` the worked ones waiting for the reviewer to confirm
+   them (`/specworks-inspect <ref>`).
 
    For each change in flight, from its `phase` (run
    `specworks status --change "<ref>"`, and `specworks gate <phase> --change "<ref>"`
@@ -111,7 +118,10 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
 
    - **The flow**: `refine → specify → build → done`. `/specworks-build`
      runs `design → implement (test | code) → review` in cycles, and
-     `/specworks-done` runs `validate → close`. A project starts with
+     `/specworks-done` runs `validate → close`.
+     `/specworks-autopilot` runs from specify to validate on its own, taking
+     the recommended option at each stop, and stops before close with the
+     hard decisions to validate. A project starts with
      `/specworks-start` (no code) or `/specworks-adopt` (existing code, then
      `/specworks-baseline` per capability).
    - **What each step writes** (in `.specworks/changes/active/<change>/`):
