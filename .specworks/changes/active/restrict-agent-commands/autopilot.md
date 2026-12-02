@@ -24,3 +24,5 @@ Started in refine on 2026-12-02.
 - **Why**: a yes/no question that starts the next cycle
 - **Hard**: yes - a second cycle
 - **Undo**: none needed; it only adds a note to the change's design.md, revert that commit to drop it
+
+## Stop: validate passed
