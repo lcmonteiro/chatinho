@@ -47,7 +47,8 @@ def parts() -> dict:
     model = endpoint()
     return dict(
         connectors = [
-            BasicAgentConnector("lead", model, system_prompt=LEAD, peers=["coder"]),
+            BasicAgentConnector("lead", model, system_prompt=LEAD, peers=["coder"],
+                                commands=["help"]),
             OpenAIConnector("coder", model, system=CODER),
         ],
         commands   = [HelpCommand()],

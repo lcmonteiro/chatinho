@@ -97,7 +97,8 @@ class AgentPeer:
             key and a lent one is ignored, with a warning the first time.
         peers: Only these peers become ``ask_`` tools; None for every peer
             that answers.
-        commands: Only these commands become ``run_`` tools; None for all.
+        commands: Only these commands become ``run_`` tools; None for none. No
+            value stands for all of them: each one is named.
         ask_user: Whether the agent gets ``ask_user``, which asks the user and
             waits for the answer.
         link_retries: How many times one run sends the model back for a file
@@ -160,9 +161,10 @@ class AgentPeer:
         self._said_ignored_key  = False
         #: Whether it already said it has no workspace provider, so it says it once.
         self._said_no_workspace = False
-        #: The peers and commands that may become tools; None for all.
+        #: The peers that may become tools (None: each that answers), and the commands (None: none).
         self.allowed_peers    : Optional[FrozenSet[str]] = None if peers is None else frozenset(peers)
-        self.allowed_commands : Optional[FrozenSet[str]] = None if commands is None else frozenset(commands)
+        # @req REQ-AGENT-016
+        self.allowed_commands : FrozenSet[str] = frozenset() if commands is None else frozenset(commands)
         #: What the factory is given besides the model and the tools.
         self.options : Dict[str, Any] = {"name": name, **options}
         #: The compiled graph, and the shape of the chat it was built for.
@@ -304,9 +306,8 @@ class AgentPeer:
             (at, name_of(who)) for at, who in self.peers().items()
             if at not in (me, LOCAL) and declares(who, HookAnswer)
             and (self.allowed_peers is None or name_of(who) in self.allowed_peers)))
-        commands = tuple(sorted(
-            name for name in self.commands()
-            if self.allowed_commands is None or name in self.allowed_commands))
+        # @req REQ-AGENT-016
+        commands = tuple(sorted(name for name in self.commands() if name in self.allowed_commands))
         return peers, commands
 
     # === Workspaces, for the graph and for factories ===================================

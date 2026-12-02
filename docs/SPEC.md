@@ -658,7 +658,9 @@ both.
 
 `BasicAgentConnector` (`chatinho[langchain]`) declares `HookAnswer` and grants itself the rest of the
 chat: `HookPeers` and `HookAsk` become one `ask_<peer>` tool per other peer that answers, and
-`HookCommands` and `HookInvoke` become one `run_<command>` tool per command. `HookContext` is its
+`HookCommands` and `HookInvoke` become one `run_<command>` tool per command named in its `commands=`
+— none when it is not given, and no value stands for all of them, so a command reaches a model only
+by name (**breaking**: it used to be one per command in the session). `HookContext` is its
 memory. `HookLocate` is how it sees the files its question came with: each one the question links is
 read back before the run, a text file put in the question the model is sent (up to 20,000
 characters, then cut with a note) and any other named with its type and size; from the first

@@ -3,7 +3,8 @@ A LangChain agent as a chat peer, with the chat itself as its tools.
 
 :class:`BasicAgentConnector` takes what LangChain's ``create_agent`` takes and builds
 the agent itself, adding the chat to its tools: one ``ask_<peer>`` per other
-peer that answers, one ``run_<command>`` per command, and — with
+peer that answers, one ``run_<command>`` per command listed in ``commands=``
+(none when it is not given: a command is offered only by name), and — with
 ``workspace=True`` — one ``ws_<operation>`` per operation of its workspace. Each
 question it is asked is one run of the agent::
 
@@ -26,7 +27,7 @@ from ...support.kits.agent import AgentPeer, BasicAgent
 from ...hooks import connector
 
 
-# @req REQ-CONN-011
+# @req REQ-CONN-011, REQ-CONN-016
 @connector("agent")
 class BasicAgentConnector(AgentPeer):
     """

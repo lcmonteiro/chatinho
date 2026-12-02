@@ -283,7 +283,8 @@ command.
 
 `BasicAgentConnector` is a LangChain agent as a peer. It takes what `create_agent` takes and builds
 the agent itself, adding **the chat as tools**: `ask_<peer>` for every other peer that answers, and
-`run_<command>` for every command. Each question it is asked is one run of the agent:
+`run_<command>` for each command named in `commands=` — none when it is not given. Each question it
+is asked is one run of the agent:
 
 ```python
 from chatinho import BasicAgentConnector, Endpoint, OpenAIConnector
@@ -296,7 +297,10 @@ coder = OpenAIConnector("coder", Endpoint.load())
 `model` is anything `create_agent` takes (`"openai:gpt-4o"`, a chat model) or an `Endpoint`, whose
 key is read only when the model is called. Its memory is the chat (`memory=`, the same `Query` as
 `OpenAIConnector`), so it needs no checkpointer; given one, each question runs on its own thread.
-`peers=` and `commands=` limit what becomes a tool, `ask_user=True` lets it ask you, and the agent
+`peers=` limits which peers become a tool and `commands=` names the commands it may run: there is no
+value for all of them, so a command reaches a model only by name. **Breaking:** an agent built
+without `commands=` used to get a `run_` tool for every command in the session, and now gets none.
+`ask_user=True` lets it ask you, and the agent
 never gets a tool for itself. A peer it asks may ask it back; `ChatSession(max_depth=8)` bounds how
 deep that goes. Its tools run on the chat's event loop, so blocking work belongs in
 `asyncio.to_thread`.

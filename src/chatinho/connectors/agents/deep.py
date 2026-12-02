@@ -3,9 +3,10 @@ A LangChain deep agent as a chat peer, working in its own workspace.
 
 :class:`DeepAgentConnector` is :class:`~chatinho.support.kits.agent.peer.AgentPeer`
 with :class:`~chatinho.support.kits.agent.deep.DeepAgent` as its factory: the same
-chat around the agent as the basic connector — ``ask_<peer>``, ``run_<command>``,
-memory from ``context()``, attachments, a say for what the user says — and deep
-agents' planning, subagents and file tools inside it. Its backend is its
+chat around the agent as the basic connector — ``ask_<peer>``, ``run_<command>``
+for the commands listed in ``commands=`` only, memory from ``context()``,
+attachments, a say for what the user says — and deep agents' planning,
+subagents and file tools inside it. Its backend is its
 workspace: ``/`` its own, ``/peers/<name>/`` everyone else's, read only.
 
     dev = DeepAgentConnector("dev", Endpoint.load(), system_prompt="Fix what you are asked to.")
@@ -21,7 +22,7 @@ from ...support.kits.agent.peer import AgentPeer
 from ...hooks import connector
 
 
-# @req REQ-CONN-020, REQ-CONN-024
+# @req REQ-CONN-016, REQ-CONN-020, REQ-CONN-024
 @connector("deep")
 class DeepAgentConnector(AgentPeer):
     """

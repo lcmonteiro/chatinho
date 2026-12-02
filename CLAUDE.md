@@ -422,8 +422,9 @@ tracked `.gitignore`, so `git status` stays clean without the provider editing y
 else a `WorkspaceView`, which has no `write`, `edit`, `delete` or `commit` to call — mypy refuses
 the call, and so does Python. Merging into the base is not an operation of either: only `/ws merge`
 does it, and `WorkspaceCommand` refuses unless `by == LOCAL`. That last refusal *is* a check, in a
-command, and it is written down so it is not taken for an oversight: an agent has `run_ws` like any
-command, and can look but not merge. `/ws` is passed like any command — `WorkspaceCommand(provider)` in `commands` — and
+command, and it is written down so it is not taken for an oversight: an agent given `/ws` by name
+(`commands=["ws"]`) has `run_ws`, and can look but not merge. An agent runs only the commands named
+in its `commands=`, none by default — **breaking**: it used to get every command in the session. `/ws` is passed like any command — `WorkspaceCommand(provider)` in `commands` — and
 the builders add none of their own: one that did, given `workspaces=`, was removed in review, for
 the reason the session holds no default router.
 
