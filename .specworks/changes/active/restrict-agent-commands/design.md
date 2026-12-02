@@ -46,6 +46,17 @@ registered. No log line is added (proposal, Assumptions). Serves AC-AGENT-016.4.
 `examples/workspaces.py` and `examples/deep_agent.py` pass nothing: their agents keep their `ws_`
 tools and lose `run_help`/`run_ws`, which the proposal accepts. Serves REQ-CONN-016.
 
+### Close rewords the commands capability's living design
+
+`commands` is not a capability this change specifies, so close folds no delta into it, yet its
+living design (`src/chatinho/commands/docs/design.md`, Decision "Only the user merges or drops")
+still says the old default: "an agent has `run_ws` like any command, and can look but not merge".
+At close, `/specworks-close` rewords that sentence to "an agent given `/ws` by name
+(`commands=["ws"]`) has `run_ws`, and can look but not merge", leaving the rest of the Decision and
+REQ-CMD-003 as they are. CLAUDE.md's copy of the sentence was already updated in task 3.1.
+Alternative: leave it — the living design would contradict REQ-AGENT-016 and REQ-CONN-016. Serves
+REQ-AGENT-016, REQ-CONN-016 (review finding R1).
+
 ## Interfaces
 
 None. `AgentPeer(..., commands: Optional[Iterable[str]] = None)`
