@@ -12,7 +12,7 @@ import pytest
 
 from langchain.agents import create_agent
 
-from chatinho import ChatMessage, HookAnswer, Reply, require
+from chatinho import ChatMessage, HelpCommand, HookAnswer, Reply, TestCommand, require
 from chatinho.support.kits.agent import AgentPeer
 from chatinho.workspaces import GitWorktrees
 
@@ -98,3 +98,58 @@ def test_not_in_the_top_level_api():
     import chatinho
     with pytest.raises(AttributeError):
         chatinho.AgentPeer
+
+
+def _runs(build: List[Any]) -> List[str]:
+    return [name for name in build if name and name.startswith("run_")]
+
+
+# @ac AC-AGENT-016.1
+async def test_no_command_by_default():
+    factory = Counting()
+    peer    = AgentPeer("helper", fake(says("ok")), factory)
+    session, view = await driven(connectors=[peer], commands=[HelpCommand(), TestCommand()])
+    await view.ask(peer.peer_id, "hi")
+    await session.close()
+    assert len(factory.builds) == 1
+    assert _runs(factory.builds[0]) == []
+
+
+# @ac AC-AGENT-016.2
+async def test_a_command_registered_later_is_not_offered():
+    model   = fake(says("ok"))
+    factory = Counting()
+    peer    = AgentPeer("helper", model, factory)
+    session, view = await driven(connectors=[peer], commands=[HelpCommand()])
+    await view.ask(peer.peer_id, "one")
+    session.add_command(TestCommand())
+    await session.start()
+    await view.ask(peer.peer_id, "two")
+    await session.close()
+    assert factory.builds and all(_runs(build) == [] for build in factory.builds)
+    assert all(_runs(tools) == [] for tools in model.tools)
+
+
+# @ac AC-AGENT-016.3
+async def test_only_the_named_commands():
+    model   = fake(says("ok"))
+    factory = Counting()
+    peer    = AgentPeer("helper", model, factory, commands=["help"])
+    session, view = await driven(connectors=[peer], commands=[HelpCommand(), TestCommand()])
+    await view.ask(peer.peer_id, "hi")
+    await session.close()
+    assert _runs(factory.builds[-1]) == ["run_help"]
+    assert _runs(model.tools[-1]) == ["run_help"]
+
+
+# @ac AC-AGENT-016.4
+async def test_a_name_that_is_no_command():
+    model   = fake(says("It is sunny."))
+    factory = Counting()
+    peer    = AgentPeer("helper", model, factory, commands=["nope"])
+    session, view = await driven(connectors=[peer], commands=[HelpCommand()])
+    reply = await view.ask(peer.peer_id, "weather?")
+    await session.close()
+    assert reply.status == "answered" and reply.text == "It is sunny."
+    assert len(factory.builds) == 1 and _runs(factory.builds[0]) == []
+    assert all(_runs(tools) == [] for tools in model.tools)
