@@ -1,5 +1,6 @@
 name: restrict-agent-commands
 created: '2026-12-02T10:30:44'
-phase: specify
-dirty:
-  .specworks/changes/active/restrict-agent-commands/autopilot.md: c30012e05ffdf37202b6c03fc699194c4908612874277feb2f6e44c22439e6e0
+phase: design
+specified:
+  REQ-AGENT-016: b2e3a125260d
+  REQ-CONN-016: b261087d2253
