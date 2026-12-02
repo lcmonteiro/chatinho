@@ -77,6 +77,10 @@ layers.
   exist because a subclass reuses their behaviour. (adopt)
 - **A command, a router and a workspace provider are not peers**: no id, in
   nobody's roster, granted only what they declare. (adopt)
+- **An agent runs only the commands it is named**: the agents kit turns a
+  command into a `run_<command>` tool only when the agent's `commands=` names
+  it; with none, an agent runs no command, while the person and MCP clients
+  run every command as before. (restrict-agent-commands)
 - **Nothing blocks**: everything is a coroutine and each delivery is its own
   task; blocking work goes to a thread. (adopt)
 - **The core installs nothing**: names that need a library resolve on first

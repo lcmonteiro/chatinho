@@ -1,6 +1,6 @@
 name: restrict-agent-commands
 created: '2026-12-02T10:30:44'
-phase: validate
+phase: done
 specified:
   REQ-AGENT-016: b2e3a125260d
   REQ-CONN-016: b261087d2253

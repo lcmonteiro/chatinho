@@ -72,7 +72,9 @@ capability's tags; how `AgentPeer` takes a factory belongs to `agents`.
   `ask_<peer>`, `run_<command>` and, when asked for, `ask_user`, as the chat
   is when the question is asked; with `workspace=True`, `ws_<op>` and
   `ws_<op>_of` from the operations the provider's classes declare.
-  (baseline-connectors)
+  (baseline-connectors) A `run_<command>` tool exists only for a command
+  named in `commands=`; without it an agent runs no command, so a dangerous
+  one reaches no model by default. (restrict-agent-commands)
 - **A deep agent's workspace is its backend** (REQ-CONN-020 to
   REQ-CONN-023). Its own workspace is at `/` and each other peer's existing
   one at `/peers/<name>/`, read-only, and its prompt begins by saying so; a
@@ -92,8 +94,9 @@ capability's tags; how `AgentPeer` takes a factory belongs to `agents`.
 - `McpConnector(*, url=None, token=None, server=None, name=None, peer=None,
   delegate=None)`: declares `HookAnswer`; `answer(msg) -> Reply`.
 - `BasicAgentConnector(name, model, tools=(), **options)`: `AgentPeer` with
-  `BasicAgent()`; the options are the chat's (`memory`, `peers`, `commands`,
-  `ask_user`, `link_retries`, `workspace`) and `create_agent`'s.
+  `BasicAgent()`; the options are the chat's (`memory`, `peers`, `commands`
+  — none when omitted, `ask_user`, `link_retries`, `workspace`) and
+  `create_agent`'s.
 - `DeepAgentConnector(name, model, tools=(), *, workspace=True,
   agent_memory=None, **options)`: `AgentPeer` with `DeepAgent(agent_memory)`;
   the options are the chat's and `create_deep_agent`'s.

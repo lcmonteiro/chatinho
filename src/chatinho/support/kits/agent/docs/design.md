@@ -32,6 +32,17 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
   even for two first questions at once, and again whenever the peers,
   commands or workspaces the tools are made from change. Why: the tools are
   the chat, and the chat is not there at construction. (baseline-agents)
+- **An agent runs only the commands it is given by name** (REQ-AGENT-016).
+  `commands=None` is the empty set, so the agent gets no `run_<command>`
+  tool; a list keeps exactly the named commands that are registered when the
+  question is asked, re-read on every question, and a name that is no
+  command is filtered silently. Why: an open default handed every agent every
+  command, a dangerous one included, unless each was configured against it.
+  Alternatives: keeping `None` as "all" and testing for it (two spellings of
+  "nothing", and the branch that leaked), a wildcard or `ALL` sentinel, or
+  refusing an invocation by who made it in the session or the command.
+  `peers=None` still means every peer that answers.
+  (restrict-agent-commands)
 - **The factory says what it accepts** (REQ-AGENT-002). A keyword that is
   neither a chat option nor in the factory's `options` is a `TypeError` at
   creation, naming the factory and the argument, instead of a failure at the
@@ -132,7 +143,8 @@ peer does in a chat, seen through a connector, belongs to `connectors`.
 ## Interfaces
 
 - `AgentPeer(name, model, factory, tools=(), *, memory=MEMORY, peers=None,
-  commands=None, ask_user=False, link_retries=1, workspace=False, **options)`:
+  commands=None, ask_user=False, link_retries=1, workspace=False, **options)`
+  (`commands=None` for no command):
   `answer(msg) -> Reply`, `listen(msg)`, `graph()`, and for factories
   `own_workspace() -> Optional[Workspace]` and
   `others_workspaces() -> Dict[str, WorkspaceView]`.
