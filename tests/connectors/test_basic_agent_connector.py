@@ -31,6 +31,7 @@ from chatinho import (
     ReplyStatus,
     Say,
     Secret,
+    TestCommand,
     backend,
     connector,
     require,
@@ -416,7 +417,7 @@ async def test_asking_another_peer():
 # @ac AC-CONN-016.2
 async def test_running_a_command():
     model = fake(calls("run_help"))
-    agent = BasicAgentConnector("agent", model)
+    agent = BasicAgentConnector("agent", model, commands=["help"])
     session, view = await driven(connectors=[agent], commands=[HelpCommand()])
     assert "/help" in (await view.ask(agent.peer_id, "what can you do?")).text
     await session.close()
@@ -428,7 +429,7 @@ async def test_never_itself_never_the_user_by_default():
     agent = BasicAgentConnector("agent", model)
     session, view = await driven(connectors=[agent, _Echo("coder")], commands=[HelpCommand()])
     await view.ask(agent.peer_id, "hi")
-    assert model.tools[-1] == ["ask_coder", "run_help"]
+    assert model.tools[-1] == ["ask_coder"]
     await session.close()
 
 
@@ -446,11 +447,11 @@ async def test_ask_user_when_asked_for():
 # @ac AC-CONN-016.5
 async def test_limited_to_the_listed_peers_and_commands():
     model = fake(says("ok"))
-    agent = BasicAgentConnector("agent", model, peers=["coder"], commands=[])
+    agent = BasicAgentConnector("agent", model, peers=["coder"], commands=["help"])
     session, view = await driven(connectors=[agent, _Echo("coder"), _Echo("lab")],
-                                 commands=[HelpCommand()])
+                                 commands=[HelpCommand(), TestCommand()])
     await view.ask(agent.peer_id, "hi")
-    assert model.tools[-1] == ["ask_coder"]
+    assert model.tools[-1] == ["ask_coder", "run_help"]
     await session.close()
 
 

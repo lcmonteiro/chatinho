@@ -423,7 +423,7 @@ What the user says with `to` unset SHALL be responded to with a say from the age
 
 ### Requirement: REQ-CONN-016 The chat as the agent's tools
 
-On a question the agent SHALL have, besides its own tools, an `ask_<peer>` tool per other peer that answers and a `run_<command>` tool per command, with `ask_user` only when asked for, limited to `peers=` and `commands=` when given, and reflecting who is in the chat when the question is asked. Names are made safe for a model API and kept apart; a tool of the caller's with the same name wins. An `ask_` tool returns the peer's `Reply`, which the model reads as its text, or as `error: ...` for an error reply; a peer that raises gives an `error` reply naming the peer and the kind of failure, and the run goes on. A peer asked through a tool MAY ask the connector back, bounded by the session's `max_depth`.
+On a question the agent SHALL have, besides its own tools, an `ask_<peer>` tool per other peer that answers and a `run_<command>` tool only per command listed in `commands=` (none when it is not given), with `ask_user` only when asked for, the peers limited to `peers=` when given, and reflecting who is in the chat when the question is asked. Names are made safe for a model API and kept apart; a tool of the caller's with the same name wins. An `ask_` tool returns the peer's `Reply`, which the model reads as its text, or as `error: ...` for an error reply; a peer that raises gives an `error` reply naming the peer and the kind of failure, and the run goes on. A peer asked through a tool MAY ask the connector back, bounded by the session's `max_depth`.
 
 #### Scenario: AC-CONN-016.1 Asking another peer
 
@@ -432,13 +432,14 @@ On a question the agent SHALL have, besides its own tools, an `ask_<peer>` tool 
 
 #### Scenario: AC-CONN-016.2 Running a command
 
+- **GIVEN** the connector is created with `commands=["help"]`
 - **WHEN** the agent calls `run_help`
 - **THEN** `/help` runs and what it answered is the tool's result
 
-#### Scenario: AC-CONN-016.3 Never itself, never the user by default
+#### Scenario: AC-CONN-016.3 Never itself, never the user, no command by default
 
-- **WHEN** the agent is asked in a chat with the user, itself and one other peer
-- **THEN** its chat tools are that peer's `ask_` tool and the commands' `run_` tools
+- **WHEN** the agent, created without `peers=` or `commands=`, is asked in a chat with the user, itself, one other peer and the command `help`
+- **THEN** its only chat tool is that peer's `ask_` tool
 
 #### Scenario: AC-CONN-016.4 ask_user when asked for
 
@@ -447,8 +448,8 @@ On a question the agent SHALL have, besides its own tools, an `ask_<peer>` tool 
 
 #### Scenario: AC-CONN-016.5 Limited to the listed
 
-- **WHEN** the connector is created with `peers=` and `commands=`
-- **THEN** only the names listed become tools
+- **WHEN** the connector is created with `peers=["coder"]` and `commands=["help"]`, in a chat with the peers `coder` and `lab` and the commands `help` and `test`
+- **THEN** its chat tools are `ask_coder` and `run_help` only
 
 #### Scenario: AC-CONN-016.6 A peer joins later
 

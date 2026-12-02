@@ -19,8 +19,9 @@ and lets the user list, diff, merge and drop the peers' workspaces.
   chose does not belong in the assembly. (baseline-commands)
 - **Only the user merges or drops** (REQ-CMD-003). Merging changes the base
   and dropping discards unmerged work, so both raise `PermissionError` unless
-  `by == LOCAL`. It is a check in the command, not structure: an agent has
-  `run_ws` like any command, and can look but not merge. (baseline-commands)
+  `by == LOCAL`. It is a check in the command, not structure: an agent given
+  `/ws` by name (`commands=["ws"]`) has `run_ws`, and can look but not merge.
+  (baseline-commands)
 - **A diff is an attachment, not the answer's text** (REQ-CMD-002). The
   answer links `<name>.diff`, of type `text/x-diff`, which the session hands
   to the backend before posting. (baseline-commands)
